@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>班级记忆</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   RESET & VARIABLES
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --paper: #F5F1E8;
+  --paper-dark: #EAE3D6;
+  --paper-edge: #D8CFC0;
+  --green: #3A8F7B;
+  --green-dark: #2F6F60;
+  --green-light: #5FAF9D;
+  --red: #E26D5A;
+  --gray: #6B6B6B;
+  --brown: #BFA58A;
+  --border-card: #E0D8C8;
+  --font-title: 'LXGW WenKai', 'KaiTi', 'STKaiti', serif;
+  --font-body: system-ui, 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --shadow-light: 0 2px 6px rgba(0,0,0,0.05);
+  --shadow-card: 0 2px 8px rgba(0,0,0,0.06);
+  --radius: 16px;
+}
+
+html { font-size: 16px; }
+body {
+  background-color: var(--paper);
+  font-family: var(--font-body);
+  color: #2D2D2D;
+  line-height: 1.6;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 9999;
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+#app {
+  width: 100%; max-width: 500px;
+  min-height: 100vh; min-height: 100dvh;
+  padding: 20px 20px 32px;
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+}
+
+.screen {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+}
+.screen.active {
+  display: flex;
+  animation: fadeSlideIn 0.35s ease;
+}
+
+/* ============================================================
+   TEXTURE & DECORATION
+   ============================================================ */
+.photo-frame {
+  background: #FFFDF7;
+  padding: 10px 10px 36px 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  transform: rotate(-2deg);
+  align-self: center;
+  position: relative;
+}
+.photo-inner {
+  aspect-ratio: 4/3;
+  background: linear-gradient(135deg, #EAE3D6 0%, #D8CFC0 50%, #EAE3D6 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px;
+  position: relative; overflow: hidden;
+}
+.photo-inner::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 30% 40%, rgba(255,255,255,0.3) 0%, transparent 60%);
+}
+
+.tape {
+  position: absolute;
+  width: 56px; height: 20px;
+  background: rgba(240, 235, 220, 0.65);
+  border-radius: 2px;
+  z-index: 2;
+}
+.tape.tl { top: -10px; left: 20px; transform: rotate(-3deg); }
+.tape.tr { top: -10px; right: 20px; transform: rotate(2deg); }
+
+.torn-label {
+  display: inline-block;
+  background: var(--paper-dark);
+  padding: 8px 18px;
+  position: relative;
+  font-family: var(--font-title);
+  font-size: 14px;
+  color: var(--gray);
+  letter-spacing: 0.5px;
+}
+.torn-label::after {
+  content: '';
+  position: absolute; bottom: -4px; left: 0; right: 0; height: 4px;
+  background: repeating-linear-gradient(
+    to right,
+    transparent, transparent 3px,
+    var(--paper) 3px, var(--paper) 6px
+  );
+}
+
+.stamp {
+  display: inline-block;
+  border: 2px solid var(--red);
+  color: var(--red);
+  padding: 2px 10px;
+  font-family: var(--font-title);
+  font-size: 13px;
+  transform: rotate(-8deg);
+  opacity: 0.75;
+  letter-spacing: 1px;
+}
+
+/* ============================================================
+   WELCOME SCREEN
+   ============================================================ */
+.welcome-header {
+  text-align: center;
+  padding-top: 16px;
+}
+.class-badge {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--gray);
+  background: var(--paper-dark);
+  padding: 4px 14px;
+  border-radius: 999px;
+  margin-bottom: 20px;
+  letter-spacing: 1px;
+}
+.welcome-title {
+  font-family: var(--font-title);
+  font-size: 26px;
+  line-height: 1.4;
+  color: #2D2D2D;
+  margin-bottom: 8px;
+}
+.welcome-sub {
+  font-size: 15px;
+  color: var(--gray);
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+.photo-area { position: relative; margin-bottom: 28px; }
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn-primary {
+  display: block; width: 100%;
+  height: 48px;
+  background: var(--green);
+  color: #FFF;
+  border: none; border-radius: 12px;
+  font-size: 17px;
+  font-family: var(--font-title);
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+  -webkit-appearance: none;
+}
+.btn-primary:active {
+  background: var(--green-dark);
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  display: block; width: 100%;
+  height: 48px;
+  background: transparent;
+  color: var(--green);
+  border: 1px solid var(--green);
+  border-radius: 12px;
+  font-size: 16px;
+  font-family: var(--font-title);
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background 0.2s;
+  -webkit-appearance: none;
+}
+.btn-secondary:active {
+  background: rgba(58,143,123,0.08);
+}
+
+/* ============================================================
+   QUIZ SCREEN
+   ============================================================ */
+.quiz-progress-area { margin-bottom: 28px; }
+.progress-text {
+  display: flex; justify-content: space-between;
+  font-size: 12px; color: var(--gray);
+  margin-bottom: 8px;
+}
+.progress-track {
+  width: 100%; height: 4px;
+  background: var(--paper-dark);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 2px;
+  transition: width 0.35s ease;
+}
+
+.question-number {
+  display: inline-block;
+  font-family: var(--font-title);
+  font-size: 13px;
+  color: var(--green);
+  background: rgba(58,143,123,0.08);
+  padding: 4px 14px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+.question-text {
+  font-family: var(--font-title);
+  font-size: 19px;
+  line-height: 1.6;
+  color: #2D2D2D;
+  margin-bottom: 24px;
+}
+
+.choices-list {
+  display: flex; flex-direction: column;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.choice-card {
+  display: flex; align-items: center;
+  background: #FFFDF7;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius);
+  padding: 16px 16px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: var(--shadow-light);
+}
+.choice-card:active { transform: scale(0.985); }
+.choice-card.selected {
+  border-color: var(--green);
+  background: rgba(58,143,123,0.04);
+}
+.choice-letter {
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid #C8C0B4;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600;
+  color: var(--gray);
+  margin-right: 14px;
+  transition: all 0.2s;
+}
+.choice-card.selected .choice-letter {
+  border-color: var(--green);
+  background: var(--green);
+  color: #FFF;
+}
+.choice-text {
+  font-size: 16px;
+  line-height: 1.5;
+  color: #2D2D2D;
+  flex: 1;
+}
+.choice-check {
+  color: var(--green);
+  font-size: 18px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+.choice-card.selected .choice-check { opacity: 1; }
+
+.quiz-hint {
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: 13px;
+  color: var(--brown);
+  opacity: 0.7;
+  margin-top: auto;
+  padding-bottom: 8px;
+}
+
+/* ============================================================
+   RESULT SCREEN
+   ============================================================ */
+.result-header { text-align: center; margin-bottom: 20px; }
+.result-label {
+  font-size: 14px; color: var(--gray); margin-bottom: 10px;
+}
+.result-emoji {
+  font-size: 56px; display: block; margin-bottom: 8px;
+}
+.result-name {
+  font-family: var(--font-title);
+  font-size: 36px; color: #2D2D2D; line-height: 1.3;
+}
+.result-subtitle {
+  font-size: 15px; color: var(--green);
+  font-family: var(--font-title); margin-bottom: 8px;
+}
+
+.result-desc {
+  background: #FFFDF7;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius);
+  padding: 20px;
+  font-size: 14px; line-height: 1.7;
+  color: #3D3D3D;
+  box-shadow: var(--shadow-light);
+  margin-bottom: 20px;
+  white-space: pre-line;
+}
+
+.tags-row {
+  display: flex; flex-wrap: wrap;
+  gap: 8px; margin-bottom: 20px;
+}
+.tag {
+  display: inline-block;
+  background: rgba(191, 165, 138, 0.18);
+  color: #6B5544;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-family: var(--font-title);
+}
+
+.score-section { margin-bottom: 24px; }
+.score-title {
+  font-size: 12px; color: var(--gray);
+  margin-bottom: 12px; text-align: center;
+}
+.score-row {
+  display: flex; align-items: center;
+  margin-bottom: 8px; gap: 8px;
+}
+.score-name {
+  font-size: 13px; width: 56px; text-align: right;
+  flex-shrink: 0; color: var(--gray);
+}
+.score-row.winner .score-name { color: var(--green); font-weight: 600; }
+.score-bar-wrap {
+  flex: 1; height: 6px;
+  background: var(--paper-dark);
+  border-radius: 3px; overflow: hidden;
+}
+.score-bar-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 0.5s ease;
+  width: 0;
+}
+.score-row.winner .score-bar-fill { background: var(--green); }
+.score-row:not(.winner) .score-bar-fill { background: #C8C0B4; }
+.score-num {
+  font-size: 12px; width: 24px; flex-shrink: 0;
+  color: var(--gray);
+}
+.score-row.winner .score-num { color: var(--green); font-weight: 600; }
+
+.result-actions {
+  display: flex; flex-direction: column;
+  gap: 10px; margin-bottom: 16px;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes stampIn {
+  from { opacity: 0; transform: rotate(-8deg) scale(1.5); }
+  to   { opacity: 0.75; transform: rotate(-8deg) scale(1); }
+}
+.stamp { animation: stampIn 0.3s ease 0.3s both; }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast {
+  position: fixed; bottom: 40px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #3D3D3D;
+  color: #FFF;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-size: 14px;
+  opacity: 0;
+  transition: all 0.3s ease;
+  pointer-events: none;
+  z-index: 10000;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (min-width: 500px) {
+  #app { padding: 28px 24px 40px; }
+  .welcome-title { font-size: 28px; }
+  .question-text { font-size: 20px; }
+  .choice-text { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- WELCOME SCREEN -->
+  <div id="screen-welcome" class="screen active">
+    <div class="welcome-header">
+      <div class="class-badge" id="classBadge"></div>
+      <h1 class="welcome-title" id="welcomeTitle"></h1>
+      <p class="welcome-sub" id="welcomeSub"></p>
+    </div>
+    <div class="photo-area">
+      <div class="photo-frame">
+        <div class="tape tl"></div>
+        <div class="tape tr"></div>
+        <div class="photo-inner">📷</div>
+      </div>
+    </div>
+    <button class="btn-primary" id="btnStart">进入那段时光</button>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-progress-area">
+      <div class="progress-text">
+        <span id="progressLabel">第 1 题 / 共 8 题</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="question-number" id="questionNumber">第 1 题</div>
+    <div class="question-text" id="questionText"></div>
+    <div class="choices-list" id="choicesList"></div>
+    <div class="quiz-hint">想起谁了吗？</div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="screen-result" class="screen">
+    <div class="result-header">
+      <div class="result-label">你的记忆指向了</div>
+      <span class="result-emoji" id="resultEmoji"></span>
+      <div class="result-name" id="resultName"></div>
+      <div class="result-subtitle" id="resultSubtitle"></div>
+      <span class="stamp" id="resultStamp"></span>
+    </div>
+    <div class="result-desc" id="resultDesc"></div>
+    <div class="tags-row" id="resultTags"></div>
+    <div class="score-section" id="scoreSection">
+      <div class="score-title">得分明细</div>
+      <div id="scoreList"></div>
+    </div>
+    <div class="result-actions">
+      <button class="btn-primary" id="btnSaveCard">保存结果卡片</button>
+      <button class="btn-secondary" id="btnRetake">再来一次</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="result-canvas" style="display:none;"></canvas>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATA SECTION — 编辑下面的内容来自定义你的测试
+// ============================================================
+
+const CLASS_INFO = {
+  className: '向阳班',
+  title: '如履薄冰，向阳而行',
+  subtitle: '8道题，找回那段时光里的你',
+};
+
+// 结果人物列表
+// id: 英文标识（题目选项里引用）
+// name: 显示名字
+// emoji: 人物图标
+// color: 主色调（用于卡片强调色）
+// subtitle: 一句话标签
+// description: 描述文字，\n换行
+// tags: 标签数组
+const RESULTS = [
+  {
+    id: 'jing',
+    name: '景哥',
+    emoji: '📐',
+    color: '#3A8F7B',
+    subtitle: '独孤死！',
+    description: '想养一只景哥怎么办\n景哥我要听《睡魔》！\n爬嘛你',
+    tags: ['班宠', '', '那duo~', '可爱捏'],
+  },
+  {
+    id: 'zai',
+    name: '华仔',
+    emoji: '🎨',
+    color: '#E26D5A',
+    subtitle: '娃lei~',
+    description: '粉笔灰风暴\n仔，作业做不完佬~\n没得啥子得',
+    tags: ['给我认', '温暖', '乐观'],
+  },
+  {
+    id: 'jl',
+    name: '奖励',
+    emoji: '⚽',
+    color: '#5FAF9D',
+    subtitle: '让人又爱又恨的捣蛋鬼',
+    description: '如果说是真的爱我\n乒乓\n嘘~',
+    tags: ['郑瑞泽', '嘿嘿', '冲动', '蹦'],
+  },
+  {
+    id: 'dh',
+    name: '东华帝君',
+    emoji: '📖',
+    color: '#6B6B6B',
+    subtitle: '孩子我向你道歉',
+    description: '孩子不是这个思维\n效应，效应，还是效应\n我一直坚持一个观点',
+    tags: ['静步杀手', '细腻', '洞察', '思维！'],
+  },
+  {
+    id: 'zhi',
+    name: '徐配置',
+    emoji: '🛡️',
+    color: '#BFA58A',
+    subtitle: '呵哼哼，keke',
+    description: '百年老痰\n我要告教委~\n已老实',
+    tags: ['henhen', 'keke', 'AG~', '美智子'],
+  },
+  {
+    id: 'bo',
+    name: '弗兰克',
+    emoji: '🌸',
+    color: '#D8A0B0',
+    subtitle: '那啷个嘛~',
+    description: '农夫三拳运动员\n访问学者弗兰克\n对了现在得称高校长',
+    tags: ['国王理论', '三皮~', '高校！'],
+  },
+];
+
+// 题目列表
+// id: 题号
+// text: 题目文字
+// choices: 选项数组
+//   text: 选项文字
+//   points: 给哪个结果加分，格式 { 人物id: 分数 }
+const QUESTIONS = [
+  {
+    id: 1,
+    text: '晚自习突然非常安静，这是因为?',
+    choices: [
+      { text: '作业太多大家不想说话', points: { zai: 1 } },
+      { text: '神秘人静步斩杀', points: { dh: 1 } },
+      { text: '”怒目、咬牙、露头“', points: { bo: 1 } },
+    ],
+  },
+  {
+    id: 2,
+    text: '又是作业堆成山',
+    choices: [
+      { text: '（）（），（）（）（）！', points: { zai: 1 } },
+      { text: '（）（），（）（）（）（）。', points: { dh: 1 } },
+      { text: 'ken henhen kenken', points: { zhi: 1 } },
+    ],
+  },
+  {
+    id: 3,
+    text: '突然有人发出声响',
+    choices: [
+      { text: 'AG~仔~', points: { zhi: 1 } },
+      { text: '如果说是……', points: { jl: 1 } },
+      { text: 'double kill~', points: { bo: 1 } },
+    ],
+  },
+  {
+    id: 4,
+    text: '考试考砸了',
+    choices: [
+      { text: '（）（）（）！', points: { jing: 1 } },
+      { text: '这题绝对有问题！', points: { zhi: 1 } },
+      { text: '思维范式', points: { dh: 1 } },
+    ],
+  },
+  {
+    id: 5,
+    text: '计划有变',
+    choices: [
+      { text: '那啷个嘛', points: { bo: 1 } },
+      { text: '那duo……', points: { jing: 1 } },
+      { text: '没得啥子得', points: { zai: 1 } },
+    ],
+  },
+  {
+    id: 6,
+    text: '现在是听歌时间',
+    choices: [
+      { text: '（）（），我要听（）（）！', points: { jing: 1 } },
+      { text: 'hey jude', points: { bo: 1 } },
+      { text: '郑润泽', points: { jl: 1 } },
+    ],
+  },
+  {
+    id: 7,
+    text: '三晚下的走廊',
+    choices: [
+      { text: '救我！', points: { jing: 1 } },
+      { text: '（跳），（嘘~）', points: { jl: 1 } },
+      { text: '（跳），（啊！）', points: { zhi: 1 } },
+    ],
+  },
+  {
+    id: 8,
+    text: '口头禅系列',
+    choices: [
+      { text: '（）（）~', points: { zai: 1 } },
+      { text: '（）（）。', points: { dh: 1 } },
+      { text: '我都会，嘿嘿', points: { jl: 1 } },
+    ],
+  },
+];
+
+// ============================================================
+// APP LOGIC — 以下为应用逻辑，一般无需修改
+// ============================================================
+
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+const state = {
+  screen: 'welcome',
+  currentIndex: 0,
+  scores: {},
+  winnerId: null,
+  fromHash: false,
+};
+
+// ---- DOM refs ----
+const $ = id => document.getElementById(id);
+const app = $('app');
+const toast = $('toast');
+const canvas = $('result-canvas');
+
+// screens
+const screenWelcome = $('screen-welcome');
+const screenQuiz = $('screen-quiz');
+const screenResult = $('screen-result');
+
+// ---- Screen switching ----
+function showScreen(name) {
+  [screenWelcome, screenQuiz, screenResult].forEach(s => s.classList.remove('active'));
+  const target = name === 'welcome' ? screenWelcome : name === 'quiz' ? screenQuiz : screenResult;
+  target.classList.add('active');
+  state.screen = name;
+  window.scrollTo(0, 0);
+}
+
+// ---- Welcome ----
+function showWelcome() {
+  $('classBadge').textContent = CLASS_INFO.className;
+  $('welcomeTitle').textContent = CLASS_INFO.title;
+  $('welcomeSub').textContent = CLASS_INFO.subtitle;
+  showScreen('welcome');
+}
+
+// ---- Quiz ----
+function startQuiz() {
+  state.scores = {};
+  RESULTS.forEach(r => { state.scores[r.id] = 0; });
+  state.currentIndex = 0;
+  state.winnerId = null;
+  state.fromHash = false;
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[state.currentIndex];
+  const progress = ((state.currentIndex + 1) / QUESTIONS.length) * 100;
+
+  $('progressLabel').textContent = `第 ${state.currentIndex + 1} 题 / 共 ${QUESTIONS.length} 题`;
+  $('progressFill').style.width = progress + '%';
+  $('questionNumber').textContent = `第 ${state.currentIndex + 1} 题`;
+  $('questionText').textContent = q.text;
+
+  let html = '';
+  q.choices.forEach((c, i) => {
+    html += `
+      <div class="choice-card" data-index="${i}">
+        <div class="choice-letter">${LETTERS[i]}</div>
+        <span class="choice-text">${c.text}</span>
+        <span class="choice-check">✓</span>
+      </div>`;
+  });
+  $('choicesList').innerHTML = html;
+
+  // Refresh click bindings
+  $('choicesList').querySelectorAll('.choice-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const idx = parseInt(card.dataset.index);
+      selectAnswer(idx);
+    });
+  });
+}
+
+function selectAnswer(choiceIndex) {
+  const q = QUESTIONS[state.currentIndex];
+  const choice = q.choices[choiceIndex];
+
+  // Highlight selection briefly
+  const cards = $('choicesList').querySelectorAll('.choice-card');
+  cards.forEach(c => c.classList.remove('selected'));
+  cards[choiceIndex].classList.add('selected');
+
+  // Update scores
+  Object.entries(choice.points).forEach(([id, pts]) => {
+    state.scores[id] = (state.scores[id] || 0) + pts;
+  });
+
+  // Advance
+  setTimeout(() => {
+    state.currentIndex++;
+    if (state.currentIndex >= QUESTIONS.length) {
+      showResult();
+    } else {
+      renderQuestion();
+    }
+  }, 280);
+}
+
+// ---- Scoring ----
+function calculateWinner() {
+  let bestId = null;
+  let bestScore = -1;
+  const scores = state.scores;
+  // Preserve RESULTS order for tie-breaking
+  RESULTS.forEach(r => {
+    if (scores[r.id] > bestScore) {
+      bestId = r.id;
+      bestScore = scores[r.id];
+    }
+  });
+  return bestId;
+}
+
+// ---- Result ----
+function showResult() {
+  const fromHash = state.fromHash;
+  state.fromHash = false;
+  if (!fromHash) state.winnerId = calculateWinner();
+
+  const r = RESULTS.find(x => x.id === state.winnerId);
+  if (!r) return showWelcome();
+
+  $('resultEmoji').textContent = r.emoji;
+  $('resultName').textContent = r.name;
+  $('resultSubtitle').textContent = r.subtitle;
+  $('resultDesc').textContent = r.description;
+  $('resultStamp').textContent = '记忆认证';
+
+  // Tags
+  $('resultTags').innerHTML = r.tags.map(t => `<span class="tag">${t}</span>`).join('');
+
+  // Score bars — hide if navigated via hash (no real scores)
+  const scoreSection = $('scoreSection');
+  if (fromHash) {
+    scoreSection.style.display = 'none';
+  } else {
+    scoreSection.style.display = '';
+    const sorted = RESULTS.map(x => ({
+      id: x.id,
+      name: x.name,
+      score: state.scores[x.id] || 0,
+      color: x.color,
+    })).sort((a, b) => b.score - a.score);
+    const maxScore = Math.max(1, sorted[0]?.score || 1);
+
+    $('scoreList').innerHTML = sorted.map(s => {
+      const pct = Math.round((s.score / maxScore) * 100);
+      const isWinner = s.id === state.winnerId;
+      return `
+        <div class="score-row${isWinner ? ' winner' : ''}">
+          <span class="score-name">${s.name}</span>
+          <div class="score-bar-wrap">
+            <div class="score-bar-fill" style="width:0%" data-width="${pct}"></div>
+          </div>
+          <span class="score-num">${s.score}分</span>
+        </div>`;
+    }).join('');
+
+    // Animate bars
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        $('scoreList').querySelectorAll('.score-bar-fill').forEach(el => {
+          el.style.width = el.dataset.width + '%';
+        });
+      });
+    });
+  }
+
+  showScreen('result');
+  updateHash(state.winnerId);
+}
+
+// ---- Canvas Helpers ----
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+// ---- Canvas Card ----
+function drawResultCard() {
+  const r = RESULTS.find(x => x.id === state.winnerId);
+  if (!r) return;
+
+  const W = 600, H = 900;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Paper background
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#F5F1E8');
+  bgGrad.addColorStop(0.5, '#F0EBD8');
+  bgGrad.addColorStop(1, '#F5F1E8');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle grain
+  ctx.globalAlpha = 0.02;
+  for (let i = 0; i < 2000; i++) {
+    const x = Math.random() * W;
+    const y = Math.random() * H;
+    ctx.fillStyle = Math.random() > 0.5 ? '#000' : '#FFF';
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+
+  // Decorative circle (watermark)
+  ctx.globalAlpha = 0.04;
+  ctx.beginPath();
+  ctx.arc(W - 80, 160, 240, 0, Math.PI * 2);
+  ctx.fillStyle = r.color;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Top accent stripe
+  ctx.fillStyle = r.color;
+  ctx.fillRect(0, 0, W, 6);
+
+  // Emoji
+  ctx.font = '72px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(r.emoji, W / 2, 120);
+
+  // Name
+  ctx.font = 'bold 52px "LXGW WenKai", "KaiTi", "STKaiti", "PingFang SC", sans-serif';
+  ctx.fillStyle = '#2D2D2D';
+  ctx.fillText(r.name, W / 2, 200);
+
+  // Subtitle
+  ctx.font = '24px "LXGW WenKai", "KaiTi", serif';
+  ctx.fillStyle = r.color;
+  ctx.fillText('「' + r.subtitle + '」', W / 2, 245);
+
+  // Separator
+  ctx.beginPath();
+  ctx.moveTo(200, 285);
+  ctx.lineTo(400, 285);
+  ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Description - word wrap
+  ctx.font = '20px "LXGW WenKai", "KaiTi", "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = '#3D3D3D';
+  ctx.textAlign = 'center';
+  const lines = r.description.split('\n');
+  let y = 330;
+  const lineH = 34;
+  const maxW = W - 120;
+
+  lines.forEach(line => {
+    let cur = '';
+    for (const ch of line) {
+      const test = cur + ch;
+      if (ctx.measureText(test).width > maxW && cur.length > 0) {
+        ctx.fillText(cur, W / 2, y);
+        cur = ch;
+        y += lineH;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) { ctx.fillText(cur, W / 2, y); y += lineH; }
+  });
+
+  y += 20;
+
+  // Tags
+  const tagY = y;
+  let tagX = 0;
+  const tagPills = [];
+  r.tags.forEach(t => {
+    ctx.font = '18px "LXGW WenKai", "KaiTi", serif';
+    const tw = ctx.measureText(t).width + 32;
+    tagPills.push({ text: t, w: tw });
+  });
+  const totalTagW = tagPills.reduce((s, t) => s + t.w + 12, -12);
+  tagX = (W - totalTagW) / 2;
+  tagPills.forEach(tp => {
+    const pillH = 34;
+    const pillY = tagY;
+    ctx.fillStyle = 'rgba(191, 165, 138, 0.2)';
+    roundRect(ctx, tagX, pillY - pillH / 2, tp.w, pillH, 999);
+    ctx.fill();
+    ctx.fillStyle = '#6B5544';
+    ctx.font = '18px "LXGW WenKai", "KaiTi", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(tp.text, tagX + tp.w / 2, pillY + 6);
+    tagX += tp.w + 12;
+  });
+
+  // Stamp
+  y = tagY + 60;
+  ctx.save();
+  ctx.translate(W / 2, y);
+  ctx.rotate(-8 * Math.PI / 180);
+  ctx.font = '20px "LXGW WenKai", "KaiTi", serif';
+  ctx.strokeStyle = '#E26D5A';
+  ctx.lineWidth = 2;
+  ctx.fillStyle = '#E26D5A';
+  ctx.globalAlpha = 0.65;
+  const stampText = '记忆认证';
+  const stampW = ctx.measureText(stampText).width;
+  ctx.strokeRect(-stampW / 2 - 12, -18, stampW + 24, 36);
+  ctx.textAlign = 'center';
+  ctx.fillText(stampText, 0, 6);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+
+  // Footer
+  ctx.font = '14px system-ui, sans-serif';
+  ctx.fillStyle = '#BFA58A';
+  ctx.textAlign = 'center';
+  ctx.fillText('发现你的班级记忆', W / 2, H - 60);
+  ctx.fillText(CLASS_INFO.className + ' · ' + CLASS_INFO.title, W / 2, H - 36);
+}
+
+function downloadCard() {
+  drawResultCard();
+  const r = RESULTS.find(x => x.id === state.winnerId);
+  const link = document.createElement('a');
+  link.download = r ? `班级记忆-${r.name}.png` : '班级记忆.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  showToast('卡片已保存');
+}
+
+// ---- URL Hash ----
+function parseHash() {
+  const hash = window.location.hash.slice(1);
+  if (hash.startsWith('r=')) {
+    return hash.slice(2);
+  }
+  return null;
+}
+
+function updateHash(winnerId) {
+  const url = '#r=' + winnerId;
+  if (history.replaceState) {
+    history.replaceState(null, '', url);
+  } else {
+    window.location.hash = url;
+  }
+}
+
+function navigateByHash() {
+  const id = parseHash();
+  if (id && RESULTS.some(r => r.id === id)) {
+    state.scores = {};
+    RESULTS.forEach(r => { state.scores[r.id] = 0; });
+    state.winnerId = id;
+    state.fromHash = true;
+    showResult();
+    return true;
+  }
+  return false;
+}
+
+// ---- Toast ----
+let toastTimer;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ---- Event Bindings ----
+$('btnStart').addEventListener('click', startQuiz);
+$('btnRetake').addEventListener('click', showWelcome);
+$('btnSaveCard').addEventListener('click', downloadCard);
+
+window.addEventListener('hashchange', () => {
+  if (!navigateByHash()) {
+    showWelcome();
+  }
+});
+
+// ---- Boot ----
+document.addEventListener('DOMContentLoaded', () => {
+  if (!navigateByHash()) {
+    showWelcome();
+  }
+});
+</script>
+</body>
+</html>
